@@ -158,6 +158,9 @@ typedef enum
 #define NEMO_PREFERENCES_SHOW_PLACES_IN_TO_MENUS "show-places-in-to-menus"
 
 #define NEMO_PREFERENCES_RECENT_ENABLED "remember-recent-files"
+#define NEMO_PREFERENCES_RECENT_MAX_AGE "recent-files-max-age"
+#define NEMO_PREFERENCES_RECENT_DAYS "recent-days"
+#define NEMO_PREFERENCES_RECENT_FOLDER_VIEWER "recent-folder-viewer"
 
 #define NEMO_PREFERENCES_SIDEBAR_BOOKMARK_BREAKPOINT "sidebar-bookmark-breakpoint"
 
@@ -197,6 +200,7 @@ enum
 /* List View */
 #define NEMO_PREFERENCES_LIST_VIEW_DEFAULT_ZOOM_LEVEL		"default-zoom-level"
 #define NEMO_PREFERENCES_LIST_VIEW_DEFAULT_VISIBLE_COLUMNS		"default-visible-columns"
+#define NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS                 "recent-columns"
 #define NEMO_PREFERENCES_LIST_VIEW_DEFAULT_COLUMN_ORDER		"default-column-order"
 #define NEMO_PREFERENCES_LIST_VIEW_ENABLE_EXPANSION         "enable-folder-expansion"
 
@@ -312,7 +316,8 @@ typedef enum
 
 void nemo_global_preferences_init                      (void);
 void nemo_global_preferences_finalize                  (void);
-char *nemo_global_preferences_get_default_folder_viewer_preference_as_iid (void);
+char *nemo_global_preferences_get_folder_viewer_as_iid (const char *key);
+void  nemo_global_preferences_set_folder_viewer_from_iid (const char *key, const char *id);
 gboolean nemo_global_preferences_get_inherit_folder_viewer_preference (void);
 gboolean nemo_global_preferences_get_inherit_show_thumbnails_preference (void);
 gboolean nemo_global_preferences_get_ignore_view_metadata (void);

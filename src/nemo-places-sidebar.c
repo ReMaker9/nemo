@@ -1088,6 +1088,11 @@ update_places (NemoPlacesSidebar *sidebar)
         g_free (desktop_path);
     }
 
+    cat_iter = add_place (sidebar, PLACES_BUILT_IN, SECTION_COMPUTER,
+                          _("Recently Used"), "document-open-recent-symbolic",
+                          NEMO_RECENT_URI, NULL, NULL, NULL, -1,
+                          _("Recently opened files and folders"), cat_iter);
+
     /* add bookmarks */
     bookmark_count = nemo_bookmark_list_length (sidebar->bookmarks);
     /* in certain situations (i.e. removed a bookmark), the breakpoint is smaller than
@@ -1136,24 +1141,6 @@ update_places (NemoPlacesSidebar *sidebar)
                                   NULL, NULL, NULL, 0,
                                   _("Favorite files"), cat_iter);
 
-            sidebar->bottom_bookend_uri = g_strdup (mount_uri);
-        }
-    }
-
-    gboolean recent_enabled;
-    recent_enabled = g_settings_get_boolean (cinnamon_privacy_preferences,
-                                             NEMO_PREFERENCES_RECENT_ENABLED);
-
-    if (recent_enabled && eel_vfs_supports_uri_scheme ("recent")) {
-        mount_uri = (char *)"recent:///"; /* No need to strdup */
-        icon = NEMO_ICON_SYMBOLIC_FOLDER_RECENT;
-        cat_iter = add_place (sidebar, PLACES_BUILT_IN,
-                              SECTION_COMPUTER,
-                              _("Recent"), icon, mount_uri,
-                              NULL, NULL, NULL, 0,
-                              _("Recent files"), cat_iter);
-
-        if (sidebar->bottom_bookend_uri == NULL) {
             sidebar->bottom_bookend_uri = g_strdup (mount_uri);
         }
     }
@@ -1958,7 +1945,7 @@ compute_drop_position (GtkTreeView *tree_view,
         goto fail;
 	}
 
-    if (g_strcmp0 (drop_target_uri, "recent:///") == 0) {
+    if (drop_target_uri != NULL && eel_uri_is_recent (drop_target_uri)) {
         goto fail;
     }
 
@@ -4764,10 +4751,6 @@ nemo_places_sidebar_init (NemoPlacesSidebar *sidebar)
 	g_signal_connect_swapped (nemo_desktop_preferences, "changed::" NEMO_PREFERENCES_SHOW_DESKTOP,
 				  G_CALLBACK(desktop_setting_changed_callback),
 				  sidebar);
-
-    g_signal_connect_swapped (cinnamon_privacy_preferences, "changed::" NEMO_PREFERENCES_RECENT_ENABLED,
-                  G_CALLBACK(desktop_setting_changed_callback),
-                  sidebar);
 
 	g_signal_connect_object (nemo_trash_monitor_get (),
 				 "trash_state_changed",

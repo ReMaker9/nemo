@@ -1021,6 +1021,8 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                NEMO_FILE_MANAGEMENT_PROPERTIES_DATE_FONT_CHOICE_WIDGET,
                NEMO_PREFERENCES_DATE_FONT_CHOICE,
                (const char **) date_font_choice_values);
+    g_settings_bind (nemo_preferences, NEMO_PREFERENCES_RECENT_DAYS,
+                     W ("recent_days"), "value", G_SETTINGS_BIND_DEFAULT);
 	bind_builder_radio (builder, nemo_preferences,
 			    (const char **) click_behavior_components,
 			    NEMO_PREFERENCES_CLICK_POLICY,

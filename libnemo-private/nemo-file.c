@@ -504,6 +504,7 @@ nemo_file_clear_info (NemoFile *file)
 	file->details->sort_order = 0;
 	file->details->mtime = 0;
 	file->details->atime = 0;
+    file->details->atime_usec = 0;
 	file->details->ctime = 0;
     file->details->btime = 0;
 	file->details->trash_time = 0;
@@ -2269,6 +2270,24 @@ access_ok (const gchar *path)
     return TRUE;
 }
 
+static void
+recent_size_ready (GObject *source, GAsyncResult *result, gpointer user_data)
+{
+    NemoFile *file = user_data;
+    g_autoptr(GFileInfo) info = g_file_query_info_finish (G_FILE (source), result, NULL);
+    goffset size = -1;
+
+    if (info != NULL && g_file_info_has_attribute (info, G_FILE_ATTRIBUTE_STANDARD_SIZE)) {
+        size = g_file_info_get_size (info);
+    }
+
+    if (!nemo_file_is_gone (file) && file->details->size != size) {
+        file->details->size = size;
+        nemo_file_changed (file);
+    }
+    nemo_file_unref (file);
+}
+
 static gboolean
 update_info_internal (NemoFile *file,
 		      GFileInfo *info,
@@ -2567,7 +2586,15 @@ update_info_internal (NemoFile *file,
 	size = -1;
 	if (g_file_info_has_attribute (info, G_FILE_ATTRIBUTE_STANDARD_SIZE)) {
 		size = g_file_info_get_size (info);
-	}
+    } else if (file_type == G_FILE_TYPE_REGULAR && file->details->activation_uri != NULL &&
+               nemo_directory_is_nemo_recent (file->details->directory)) {
+        /* History stores a reference. Refresh only the target's size, keeping
+         * the time it was opened in Nemo and avoiding I/O on the UI thread. */
+        g_autoptr(GFile) target = nemo_file_get_activation_location (file);
+        size = file->details->size;
+        g_file_query_info_async (target, G_FILE_ATTRIBUTE_STANDARD_SIZE, G_FILE_QUERY_INFO_NONE,
+                                 G_PRIORITY_LOW, NULL, recent_size_ready, nemo_file_ref (file));
+    }
 	if (file->details->size != size) {
 		changed = TRUE;
 	}
@@ -2581,10 +2608,17 @@ update_info_internal (NemoFile *file,
 	file->details->sort_order = sort_order;
 
 	atime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_ACCESS);
+    guint32 atime_usec = g_file_info_get_attribute_uint32 (info, G_FILE_ATTRIBUTE_TIME_ACCESS_USEC);
+    if (nemo_file_is_in_recent (file) && !nemo_directory_is_nemo_recent (file->details->directory)) {
+        /* GVfs returns the target's filesystem times alongside the recent entry. */
+        atime = g_file_info_get_attribute_int64 (info, G_FILE_ATTRIBUTE_RECENT_MODIFIED);
+        atime_usec = 0;
+    }
 	ctime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_CHANGED);
     mtime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_MODIFIED);
 	btime = g_file_info_get_attribute_uint64 (info, G_FILE_ATTRIBUTE_TIME_CREATED);
 	if (file->details->atime != atime ||
+        file->details->atime_usec != atime_usec ||
 	    file->details->mtime != mtime ||
 	    file->details->ctime != ctime ||
         file->details->btime != btime) {
@@ -2595,6 +2629,7 @@ update_info_internal (NemoFile *file,
 		changed = TRUE;
 	}
 	file->details->atime = atime;
+    file->details->atime_usec = atime_usec;
 	file->details->ctime = ctime;
 	file->details->mtime = mtime;
     file->details->btime = btime;
@@ -3431,6 +3466,21 @@ nemo_file_compare_for_sort (NemoFile *file_1,
 	if (file_1 == file_2) {
 		return 0;
 	}
+
+    /* Both date columns in Nemo's history represent the last open. Compare
+     * them before applying the normal folder, favorite and pin priorities. */
+    if ((sort_type == NEMO_FILE_SORT_BY_ATIME || sort_type == NEMO_FILE_SORT_BY_MTIME) &&
+        file_1->details->directory == file_2->details->directory &&
+        nemo_file_is_in_recent (file_1)) {
+        result = compare_by_time (file_1, file_2, NEMO_DATE_TYPE_ACCESSED);
+        if (result == 0) {
+            result = (int) file_1->details->atime_usec - (int) file_2->details->atime_usec;
+        }
+        if (result == 0) {
+            result = compare_by_full_path (file_1, file_2);
+        }
+        return reversed ? -result : result;
+    }
 
 	result = nemo_file_compare_for_sort_internal (file_1, file_2, directories_first, favorites_first, reversed);
 
@@ -8892,7 +8942,9 @@ nemo_file_get_default_sort_type (NemoFile *file,
 
 	if (res) {
         if (is_recent) {
-			retval = NEMO_FILE_SORT_BY_ATIME;
+            /* Icon view supports sorting by modification time. */
+            retval = nemo_directory_is_nemo_recent (file->details->directory)
+                   ? NEMO_FILE_SORT_BY_MTIME : NEMO_FILE_SORT_BY_ATIME;
         } else if (is_download) {
             retval = NEMO_FILE_SORT_BY_MTIME;
 		} else if (is_trash) {
@@ -8919,7 +8971,9 @@ nemo_file_get_default_sort_attribute (NemoFile *file,
 	res = get_attributes_for_default_sort_type (file, &is_recent, &is_download, &is_trash);
 
 	if (res) {
-        if (is_recent || is_download) {
+        if (is_recent && nemo_directory_is_nemo_recent (file->details->directory)) {
+            retval = g_quark_to_string (attribute_date_accessed_q);
+        } else if (is_recent || is_download) {
 			retval = g_quark_to_string (attribute_date_modified_q);
 		} else if (is_trash) {
 			retval = g_quark_to_string (attribute_trashed_on_q);

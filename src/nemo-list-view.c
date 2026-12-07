@@ -850,6 +850,22 @@ row_activated_callback (GtkTreeView *treeview, GtkTreePath *path,
 	activate_selected_items (view);
 }
 
+/* The virtual history has no GVfs metadata. Keep its visible columns in
+ * display order, independently of the current window's regular folders. */
+static gboolean
+is_nemo_history (NemoListView *view)
+{
+    return nemo_directory_is_nemo_recent (nemo_view_get_model (NEMO_VIEW (view)));
+}
+
+static void
+save_history_columns (GList *columns)
+{
+    g_auto(GStrv) names = string_array_from_string_glist (columns);
+    g_settings_set_strv (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS,
+                         (const char * const *) names);
+}
+
 static void
 columns_reordered_callback (AtkObject *atk,
                             gpointer user_data)
@@ -883,7 +899,9 @@ columns_reordered_callback (AtkObject *atk,
 
     list = g_list_reverse (list);
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (is_nemo_history (view)) {
+        save_history_columns (list);
+    } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         nemo_window_set_ignore_meta_column_order (nemo_view_get_nemo_window (NEMO_VIEW (view)), list);
     } else if (nemo_file_is_in_search (file)) {
         gchar **column_array = string_array_from_string_glist (list);
@@ -1653,6 +1671,12 @@ sort_column_changed_callback (GtkTreeSortable *sortable,
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (view));
 
+    /* History has no GVfs metadata and must not change the next folder's sort. */
+    if (is_nemo_history (view)) {
+        nemo_list_view_reveal_selection (NEMO_VIEW (view));
+        return;
+    }
+
 	gtk_tree_sortable_get_sort_column_id (sortable, &sort_column_id, &reversed);
 	sort_attr = nemo_list_model_get_attribute_from_sort_column_id (view->details->model, sort_column_id);
 
@@ -1946,7 +1970,9 @@ column_header_menu_toggled (GtkCheckMenuItem *menu_item,
 
     list = g_list_reverse (list);
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (is_nemo_history (list_view)) {
+        save_history_columns (list);
+    } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         nemo_window_set_ignore_meta_visible_columns (nemo_view_get_nemo_window (NEMO_VIEW (list_view)), list);
     } else if (nemo_file_is_in_search (file)) {
         gchar **column_array = string_array_from_string_glist (list);
@@ -1990,7 +2016,9 @@ column_header_menu_use_default (GtkMenuItem *menu_item,
                                      columns_reordered_callback,
                                      list_view);
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (is_nemo_history (list_view)) {
+        g_settings_reset (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
+    } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         NemoWindow *window = nemo_view_get_nemo_window (NEMO_VIEW (list_view));
         nemo_window_set_ignore_meta_visible_columns (window, NULL);
         nemo_window_set_ignore_meta_column_order (window, NULL);
@@ -2869,6 +2897,12 @@ get_default_visible_columns (NemoListView *list_view)
         return g_strdupv ((gchar **) default_trash_visible_columns);
     }
 
+    if (is_nemo_history (list_view)) {
+        g_autoptr(GVariant) defaults = g_settings_get_default_value (nemo_list_view_preferences,
+                                                                    NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
+        return g_variant_dup_strv (defaults, NULL);
+    }
+
     if (nemo_file_is_in_recent (file)) {
         return g_strdupv ((gchar **) default_recent_visible_columns);
     }
@@ -2896,6 +2930,10 @@ get_visible_columns (NemoListView *list_view)
     visible_columns = NULL;
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
+
+    if (is_nemo_history (list_view)) {
+        return g_settings_get_strv (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
+    }
 
     if (nemo_global_preferences_get_ignore_view_metadata ()) {
         visible_columns = nemo_window_get_ignore_meta_visible_columns (nemo_view_get_nemo_window (NEMO_VIEW (list_view)));
@@ -2938,6 +2976,10 @@ get_default_column_order (NemoListView *list_view)
         return g_strdupv ((gchar **) default_trash_columns_order);
     }
 
+    if (is_nemo_history (list_view)) {
+        return get_default_visible_columns (list_view);
+    }
+
     if (nemo_file_is_in_recent (file)) {
         return g_strdupv ((gchar **) default_recent_columns_order);
     }
@@ -2965,6 +3007,10 @@ get_column_order (NemoListView *list_view)
 	ret = NULL;
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
+
+    if (is_nemo_history (list_view)) {
+        return get_visible_columns (list_view);
+    }
 
     if (nemo_global_preferences_get_ignore_view_metadata ()) {
         column_order = nemo_window_get_ignore_meta_column_order (nemo_view_get_nemo_window (NEMO_VIEW (list_view)));
@@ -3021,15 +3067,15 @@ set_sort_order_from_metadata_and_preferences (NemoListView *list_view)
 
 	file = nemo_view_get_directory_as_file (NEMO_VIEW (list_view));
 
-        if (nemo_global_preferences_get_ignore_view_metadata ())
-                sort_attribute = g_strdup (nemo_window_get_ignore_meta_sort_column (nemo_view_get_nemo_window (NEMO_VIEW (list_view))));
-        else if (nemo_file_is_in_search (file)) {
-            sort_attribute = g_settings_get_string (nemo_search_preferences, NEMO_PREFERENCES_SEARCH_SORT_COLUMN);
-        } else {
-            sort_attribute = nemo_file_get_metadata (file,
-                                                     NEMO_METADATA_KEY_LIST_VIEW_SORT_COLUMN,
-                                                     NULL);
-        }
+    gboolean use_window_sort = nemo_global_preferences_get_ignore_view_metadata () &&
+                               !is_nemo_history (list_view);
+    if (use_window_sort) {
+        sort_attribute = g_strdup (nemo_window_get_ignore_meta_sort_column (nemo_view_get_nemo_window (NEMO_VIEW (list_view))));
+    } else if (nemo_file_is_in_search (file)) {
+        sort_attribute = g_settings_get_string (nemo_search_preferences, NEMO_PREFERENCES_SEARCH_SORT_COLUMN);
+    } else {
+        sort_attribute = nemo_file_get_metadata (file, NEMO_METADATA_KEY_LIST_VIEW_SORT_COLUMN, NULL);
+    }
 	sort_column_id = nemo_list_model_get_sort_column_id_from_attribute (list_view->details->model,
 									  g_quark_from_string (sort_attribute));
 	g_free (sort_attribute);
@@ -3042,7 +3088,7 @@ set_sort_order_from_metadata_and_preferences (NemoListView *list_view)
 									 g_quark_from_string (default_sort_order));
 	}
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (use_window_sort) {
         gint dir = nemo_window_get_ignore_meta_sort_direction (nemo_view_get_nemo_window (NEMO_VIEW (list_view)));
         sort_reversed = dir > SORT_NULL ? dir == SORT_DESCENDING : default_sort_reversed;
     } else if (nemo_file_is_in_search (file)) {
@@ -3132,6 +3178,12 @@ nemo_list_view_begin_loading (NemoView *view)
     gtk_widget_set_margin_bottom (GTK_WIDGET (list_view->details->tree_view), 0);
 
     set_ok_to_load_deferred_attrs (list_view, FALSE);
+
+    GtkTreeViewColumn *opened = g_hash_table_lookup (list_view->details->columns, "date_accessed");
+    GtkTreeViewColumn *where = g_hash_table_lookup (list_view->details->columns, "where");
+    gboolean history = is_nemo_history (list_view);
+    gtk_tree_view_column_set_title (opened, history ? _("Last opened") : _("Date Accessed"));
+    gtk_tree_view_column_set_title (where, history ? C_("recent column", "Location") : _("Location"));
 
     nemo_list_model_set_view_directory (list_view->details->model, nemo_view_get_model (view));
 
@@ -3751,7 +3803,9 @@ nemo_list_view_reset_to_defaults (NemoView *view)
                                      columns_reordered_callback,
                                      NEMO_LIST_VIEW (view));
 
-    if (nemo_global_preferences_get_ignore_view_metadata ()) {
+    if (is_nemo_history (NEMO_LIST_VIEW (view))) {
+        g_settings_reset (nemo_list_view_preferences, NEMO_PREFERENCES_LIST_VIEW_RECENT_COLUMNS);
+    } else if (nemo_global_preferences_get_ignore_view_metadata ()) {
         NemoWindow *window = nemo_view_get_nemo_window (NEMO_VIEW (view));
         nemo_window_set_ignore_meta_sort_column (window, NULL);
         nemo_window_set_ignore_meta_sort_direction (window, SORT_NULL);
@@ -4544,7 +4598,7 @@ nemo_list_view_supports_uri (const char *uri,
 	if (g_str_has_prefix (uri, "trash:")) {
 		return TRUE;
 	}
-    if (g_str_has_prefix (uri, "recent:")) {
+    if (eel_uri_is_recent (uri)) {
         return TRUE;
     }
     if (g_str_has_prefix (uri, "favorites:")) {
