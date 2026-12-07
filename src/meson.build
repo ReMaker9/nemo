@@ -49,6 +49,7 @@ nemoCommon_sources = [
   'nemo-mime-actions.c',
   'nemo-navigation-action.c',
   'nemo-navigation-state.c',
+  'nemo-compare-dialog.c',
   'nemo-notebook.c',
   'nemo-pathbar.c',
   'nemo-places-sidebar.c',

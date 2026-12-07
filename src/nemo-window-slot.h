@@ -28,6 +28,7 @@
 #include "nemo-view.h"
 #include "nemo-window-types.h"
 #include "nemo-query-editor.h"
+#include <libnemo-private/nemo-directory-compare.h>
 
 #define NEMO_TYPE_WINDOW_SLOT	 (nemo_window_slot_get_type())
 #define NEMO_WINDOW_SLOT_CLASS(k)     (G_TYPE_CHECK_CLASS_CAST((k), NEMO_TYPE_WINDOW_SLOT, NemoWindowSlotClass))
@@ -72,6 +73,7 @@ struct NemoWindowSlot {
     GtkWidget *no_search_results_box;
     GtkWidget *no_results_label;
 
+    NemoComparison *comparison; /* Owned by the window while comparing. */
     GtkWidget *filter_bar;
     GtkWidget *filter_bar_revealer;
     gulong filter_activate_handler_id;

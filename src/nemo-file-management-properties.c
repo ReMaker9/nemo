@@ -23,6 +23,7 @@
 */
 
 #include <config.h>
+#include "nemo-compare-dialog.h"
 
 #include "nemo-file-management-properties.h"
 
@@ -1151,6 +1152,7 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
     nemo_file_management_properties_dialog_setup_templates_page (builder);
 
 
+    nemo_compare_add_preferences (GTK_STACK (W ("page_stack")));
     setup_configurable_menu_items (builder);
 
     dialog = GTK_WIDGET (gtk_builder_get_object (builder, "file_management_dialog"));
