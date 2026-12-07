@@ -136,6 +136,11 @@
 		</placeholder>
 	</placeholder>
 
+    <menuitem action="NetworkRefresh"/>
+    <menuitem action="NetworkExtended"/>
+    <menuitem action="NetworkConnect"/>
+    <menuitem action="NetworkSupport"/>
+    <menuitem action="NetworkSettings"/>
 	<separator name="Folder Items separator"/>
 	<placeholder name="Folder Items Placeholder">
 		<menuitem name="Self Mount Volume" action="Self Mount Volume"/>
@@ -172,6 +177,13 @@
         <separator name="Before Actions"/>
         <placeholder name="ActionsPlaceholder"/>
 	</placeholder>
+    <menuitem action="NetworkVia"/>
+    <menuitem action="NetworkBookmark"/>
+    <menuitem action="NetworkCopyIP"/>
+    <menuitem action="NetworkCopyName"/>
+    <menuitem action="NetworkCopyAddress"/>
+    <menuitem action="NetworkUpdateDevice"/>
+    <menuitem action="NetworkDisconnect"/>
 	<separator name="Clipboard separator"/>
 	<placeholder name="File Clipboard Actions">
 		<menuitem name="Cut" action="Cut"/>

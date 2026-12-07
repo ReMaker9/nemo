@@ -35,3 +35,12 @@ test('Content Search test',
   ),
   args: []
 )
+
+test('Network',
+  executable('test-nemo-network',
+    'test-nemo-network.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ nemo_private ],
+  ),
+  env: ['GSETTINGS_BACKEND=memory', 'GIO_USE_VFS=local'],
+)

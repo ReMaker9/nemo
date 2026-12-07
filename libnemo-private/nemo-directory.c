@@ -546,6 +546,13 @@ nemo_directory_is_in_recent (NemoDirectory *directory)
 }
 
 gboolean
+nemo_directory_is_network (NemoDirectory *directory)
+{
+    GFile *location = directory ? directory->details->location : NULL;
+    return location && g_file_has_uri_scheme (location, "network") && !g_file_has_parent (location, NULL);
+}
+
+gboolean
 nemo_directory_is_in_search (NemoDirectory *directory)
 {
    g_assert (NEMO_IS_DIRECTORY (directory));
