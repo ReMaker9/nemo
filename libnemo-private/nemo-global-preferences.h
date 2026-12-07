@@ -89,6 +89,7 @@ typedef enum
 
 /* Activating executable text files */
 #define NEMO_PREFERENCES_EXECUTABLE_TEXT_ACTIVATION		"executable-text-activation"
+#define NEMO_PREFERENCES_EXECUTABLE_TEXT_VIEWERS        "executable-text-viewers"
 
 /* Image viewers to pass nemo view sort order to */
 #define NEMO_PREFERENCES_IMAGE_VIEWERS_WITH_EXTERNAL_SORT "image-viewers-with-external-sort"
@@ -312,6 +313,7 @@ typedef enum
 
 void nemo_global_preferences_init                      (void);
 void nemo_global_preferences_finalize                  (void);
+void nemo_global_preferences_set_text_viewer (const char *mime_type, GAppInfo *application);
 char *nemo_global_preferences_get_default_folder_viewer_preference_as_iid (void);
 gboolean nemo_global_preferences_get_inherit_folder_viewer_preference (void);
 gboolean nemo_global_preferences_get_inherit_show_thumbnails_preference (void);

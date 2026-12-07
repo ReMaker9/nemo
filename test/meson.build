@@ -35,3 +35,16 @@ test('Content Search test',
   ),
   args: []
 )
+
+test('Text viewers',
+  executable('test-nemo-text-viewers',
+    'test-nemo-text-viewers.c',
+    include_directories: [ rootInclude ],
+    dependencies: [ gio_unix, nemo_private ],
+  ),
+  depends: nemo_test_schemas,
+  env: [
+    'GSETTINGS_BACKEND=memory',
+    'GSETTINGS_SCHEMA_DIR=' + join_paths(meson.project_build_root(), 'libnemo-private'),
+  ],
+)
