@@ -35,3 +35,10 @@ test('Content Search test',
   ),
   args: []
 )
+test('Programs',
+  executable('test-nemo-program',
+    [ 'test-nemo-program.c', '../src/nemo-program.c' ],
+    include_directories: [ rootInclude ],
+    dependencies: [ gio ],
+  )
+)
