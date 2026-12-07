@@ -41,6 +41,7 @@
 #include <libnemo-private/nemo-module.h>
 
 #include "nemo-plugin-manager.h"
+#include "nemo-view-groups.h"
 #include "nemo-template-config-widget.h"
 #include "nemo-actions.h"
 
@@ -1021,6 +1022,7 @@ nemo_file_management_properties_dialog_setup (GtkBuilder  *builder,
                NEMO_FILE_MANAGEMENT_PROPERTIES_DATE_FONT_CHOICE_WIDGET,
                NEMO_PREFERENCES_DATE_FONT_CHOICE,
                (const char **) date_font_choice_values);
+    nemo_view_groups_bind_preferences (builder);
 	bind_builder_radio (builder, nemo_preferences,
 			    (const char **) click_behavior_components,
 			    NEMO_PREFERENCES_CLICK_POLICY,

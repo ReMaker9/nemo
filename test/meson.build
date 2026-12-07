@@ -35,3 +35,12 @@ test('Content Search test',
   ),
   args: []
 )
+
+test('Grouping',
+  executable('test-nemo-grouping',
+    [ 'test-nemo-grouping.c', '../src/nemo-grouping.c' ],
+    include_directories: [ rootInclude ],
+    dependencies: [ gio ],
+    c_args: nemo_definitions,
+  )
+)

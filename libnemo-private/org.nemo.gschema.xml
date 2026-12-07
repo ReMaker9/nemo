@@ -224,6 +224,30 @@
       <summary>When to show number of items in a folder</summary>
       <description>Speed tradeoff for when to show the number of items in a  folder. If set to "always" then always show item counts,  even if the folder is on a remote server.  If set to "local-only" then only show counts for local file systems. If set to "never" then never bother to compute item counts.</description>
     </key>
+    <key name="default-grouping" type="s">
+      <choices>
+        <choice value="none"/><choice value="modified"/><choice value="created"/>
+        <choice value="type"/><choice value="size"/><choice value="initial"/><choice value="extension"/>
+      </choices>
+      <default>'none'</default>
+      <summary>Default grouping for folders</summary>
+    </key>
+    <key name="remember-grouping" type="b">
+      <default>true</default>
+      <summary>Remember grouping per folder</summary>
+    </key>
+    <key name="show-group-count" type="b">
+      <default>true</default>
+      <summary>Show item counts in group headers</summary>
+    </key>
+    <key name="remember-group-state" type="b">
+      <default>true</default>
+      <summary>Remember expanded and collapsed groups</summary>
+    </key>
+    <key name="grouping-locations" type="a{sv}">
+      <default>{}</default>
+      <summary>Grouping settings for locations without folder metadata</summary>
+    </key>
     <key name="click-policy" enum="org.nemo.ClickPolicy">
       <default>'double'</default>
       <summary>Type of click used to launch/open files</summary>
